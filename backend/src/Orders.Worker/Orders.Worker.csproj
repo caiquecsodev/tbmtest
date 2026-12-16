@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    SDK Web para expor /health/live e /health/ready, que o Docker Compose usa
+    para saber se o worker está saudável. O consumidor de mensagens entra na fase 3.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Orders.Infrastructure\Orders.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

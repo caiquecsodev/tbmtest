@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/*
+ * Paleta PokeShop: fundo areia, blocos de destaque em "tinta" (grafite quase preto)
+ * e âmbar como cor de acento (menu ativo, logo, detalhes). Trocar aqui muda a loja inteira.
+ */
+@theme {
+  --color-areia-50: #fbf8f2;
+  --color-areia-100: #f4eee3;
+  --color-areia-200: #e9dfcd;
+  --color-areia-300: #d8c9ae;
+  --color-areia-600: #8a7759;
+  --color-areia-700: #6b5b42;
+
+  --color-tinta-600: #4a4658;
+  --color-tinta-700: #383545;
+  --color-tinta-800: #2a2734;
+  --color-tinta-900: #1e1c26;
+  --color-tinta-950: #14131a;
+
+  --color-acento-300: var(--color-amber-300);
+  --color-acento-400: var(--color-amber-400);
+  --color-acento-500: var(--color-amber-500);
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Linha ou cartão cujo status acabou de mudar: brilha e apaga em 2 s. */
+@keyframes destaque {
+  from {
+    background-color: color-mix(in oklab, var(--color-amber-300) 45%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.destaque {
+  animation: destaque 2s ease-out;
+}
+
+/* Aviso entrando por baixo. */
+@keyframes aviso-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+.aviso {
+  animation: aviso-entrada 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .destaque,
+  .aviso {
+    animation: none;
+  }
+}

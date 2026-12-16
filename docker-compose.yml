@@ -1,0 +1,152 @@
+name: gestao-pedidos
+
+# Sobe o ambiente inteiro com: cp .env.example .env && docker compose up --build
+# Cada serviço tem healthcheck; quem depende de outro só inicia quando ele está saudável.
+
+x-dotnet-env: &dotnet-env
+  ConnectionStrings__Default: "Host=postgres;Port=5432;Database=${POSTGRES_DB:?defina no .env};Username=${POSTGRES_USER:?defina no .env};Password=${POSTGRES_PASSWORD:?defina no .env};Timeout=3"
+  RabbitMq__Host: rabbitmq
+  RabbitMq__Username: ${RABBITMQ_USER:?defina no .env}
+  RabbitMq__Password: ${RABBITMQ_PASSWORD:?defina no .env}
+  # Tracing: API e worker mandam os spans para o Jaeger (OTLP/gRPC).
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+
+x-dotnet-healthcheck: &dotnet-healthcheck
+  test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 15s
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?defina no .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina no .env}
+    ports:
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  jaeger:
+    # Interface para ver os traces: um pedido do POST /orders até o Finalizado.
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "${JAEGER_PORT:-16686}:16686"
+
+  pgadmin:
+    image: dpage/pgadmin4:9
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?defina no .env}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?defina no .env}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    configs:
+      - source: pgadmin-servers
+        target: /pgadmin4/servers.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:80/misc/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  api:
+    build:
+      context: ./backend
+      args:
+        PROJECT: Orders.Api
+    environment:
+      <<: *dotnet-env
+      # O frontend chama a API direto do navegador, de outra origem.
+      Cors__Origens__0: http://localhost:${FRONTEND_PORT:-3000}
+      Cors__Origens__1: http://127.0.0.1:${FRONTEND_PORT:-3000}
+      # Módulo de IA (/ask). Sem chave, o módulo fica desligado; o resto funciona normalmente.
+      Ia__Provedor: ${IA_PROVEDOR:-groq}
+      Ia__ApiKey: ${IA_API_KEY:-}
+      Ia__Modelo: ${IA_MODELO:-}
+      Ia__Url: ${IA_URL:-}
+    # Para IA_PROVEDOR=ollama: alcança o Ollama rodando na máquina host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${API_PORT:-5000}:8080"
+    depends_on:
+      jaeger:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *dotnet-healthcheck
+
+  worker:
+    build:
+      context: ./backend
+      args:
+        PROJECT: Orders.Worker
+    environment:
+      <<: *dotnet-env
+      # Pedidos deste produto sempre falham (demonstra retry, DLQ e o status Falhou). Vazio desliga.
+      Processamento__ProdutoQueFalha: ${PRODUTO_QUE_FALHA:-}
+    depends_on:
+      # A API aplica as migrations ao iniciar; o worker espera por ela.
+      api:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *dotnet-healthcheck
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Endereço da API visto pelo navegador (não pela rede interna do Docker).
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-5000}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+configs:
+  pgadmin-servers:
+    file: ./pgadmin-servers.json
+
+volumes:
+  postgres-data:
+  rabbitmq-data:

@@ -1,0 +1,34 @@
+# Requisições de exemplo (VS Code com REST Client, Rider ou Visual Studio).
+@api = http://localhost:5000
+
+### Cria um pedido
+# @name criar
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "cliente": "Maria Silva",
+  "produto": "Notebook",
+  "valor": 3499.90
+}
+
+### Lista os pedidos (mais recentes primeiro)
+GET {{api}}/orders
+
+### Mostra o pedido criado acima
+GET {{api}}/orders/{{criar.response.body.$.id}}
+
+### Histórico de status do pedido
+GET {{api}}/orders/{{criar.response.body.$.id}}/history
+
+### Erro de validação (400)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "cliente": "",
+  "valor": 0
+}
+
+### Saúde da API, do banco e da fila
+GET {{api}}/health/ready

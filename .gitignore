@@ -1,0 +1,19 @@
+# Segredos
+.env
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# Editores e sistema
+.idea/
+.vscode/
+.DS_Store
