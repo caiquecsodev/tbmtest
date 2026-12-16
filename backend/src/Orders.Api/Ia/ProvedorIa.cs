@@ -119,7 +119,7 @@ public static class PromptIa
             produtos mais pedidos, quantas pessoas com um nome fizeram pedidos). Se a pergunta não for sobre os pedidos, explique que só responde sobre eles.
 
             Sobre os dados:
-            - Status possíveis: Pendente (aguardando), Processando, Finalizado e Falhou (as tentativas se esgotaram).
+            - Status possíveis: Pendente (aguardando), Processando e Finalizado.
             - Clientes são identificados só pelo nome completo: nomes iguais contam como a mesma pessoa.
             - Valores em reais. Escreva-os como R$ 1.234,56.
             - Tempos em segundos; acima de 90 s, converta para minutos.

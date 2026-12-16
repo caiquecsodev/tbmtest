@@ -47,26 +47,26 @@ export default function PedidosPage() {
       const lista = atual.current;
       if (!lista) return;
 
-      const existente = lista.find((p) => p.id === evento.pedidoId);
+      const existente = lista.find((p) => p.id === evento.id);
       if (!existente) {
         // Pedido novo (criado nesta ou em outra aba): entra no topo.
         aplicar([
           {
-            id: evento.pedidoId,
+            id: evento.id,
             cliente: evento.cliente,
             produto: evento.produto,
             valor: evento.valor,
             status: evento.status,
-            dataCriacao: evento.dataCriacao,
+            data_criacao: evento.data_criacao,
           },
           ...lista,
         ]);
       } else if (ETAPA[evento.status] > ETAPA[existente.status]) {
-        aplicar(lista.map((p) => (p.id === evento.pedidoId ? { ...p, status: evento.status } : p)));
+        aplicar(lista.map((p) => (p.id === evento.id ? { ...p, status: evento.status } : p)));
       } else {
         return; // Evento repetido ou atrasado.
       }
-      destacar(evento.pedidoId);
+      destacar(evento.id);
     },
     [aplicar, destacar],
   );
@@ -100,12 +100,9 @@ export default function PedidosPage() {
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Resumo rotulo="Total" valor={pedidos ? contagem.get("Todos") : undefined} destaque />
-          <Resumo
-            rotulo="Em andamento"
-            valor={pedidos ? (contagem.get("Pendente") ?? 0) + (contagem.get("Processando") ?? 0) : undefined}
-          />
+          <Resumo rotulo="Pendentes" valor={pedidos ? contagem.get("Pendente") : undefined} />
+          <Resumo rotulo="Processando" valor={pedidos ? contagem.get("Processando") : undefined} />
           <Resumo rotulo="Finalizados" valor={pedidos ? contagem.get("Finalizado") : undefined} />
-          <Resumo rotulo="Falharam" valor={pedidos ? contagem.get("Falhou") : undefined} />
         </dl>
       </section>
 
@@ -198,7 +195,7 @@ export default function PedidosPage() {
                           <StatusBadge status={p.status} />
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-600">
-                          {formatarDataHora(p.dataCriacao)}
+                          {formatarDataHora(p.data_criacao)}
                         </td>
                       </tr>
                     ))}
@@ -226,7 +223,7 @@ export default function PedidosPage() {
                       <div className="mt-3 flex items-center justify-between text-sm">
                         <span className="font-semibold tabular-nums">{formatarValor(p.valor)}</span>
                         <span className="tabular-nums text-zinc-500">
-                          {formatarDataHora(p.dataCriacao)}
+                          {formatarDataHora(p.data_criacao)}
                         </span>
                       </div>
                     </Link>

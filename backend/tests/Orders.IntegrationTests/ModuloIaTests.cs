@@ -77,9 +77,8 @@ public class ModuloIaTests(Infraestrutura infra)
         Assert.Equal(new Dictionary<string, int>
         {
             ["Pendente"] = 1,
-            ["Processando"] = 0,
+            ["Processando"] = 1,
             ["Finalizado"] = 2,
-            ["Falhou"] = 1,
         }, porStatus);
     }
 
@@ -184,7 +183,7 @@ public class ModuloIaTests(Infraestrutura infra)
 
     /// <summary>
     /// Quatro pedidos deste teste: 2 Teclados (Finalizados, 5 s e 7 s de processamento),
-    /// 1 Monitor Pendente e 1 Mouse que Falhou. Soma: 100 + 200 + 500 + 300 = 1.100.
+    /// 1 Monitor Pendente e 1 Mouse Processando. Soma: 100 + 200 + 500 + 300 = 1.100.
     /// </summary>
     private async Task SemearAsync()
     {
@@ -200,7 +199,6 @@ public class ModuloIaTests(Infraestrutura infra)
 
         var mouse = Order.Criar("Duda Melo", $"Mouse {_sufixo}", 300m, T0.AddDays(3));
         mouse.MudarStatus(OrderStatus.Processando, T0.AddDays(3).AddSeconds(1));
-        mouse.MudarStatus(OrderStatus.Falhou, T0.AddDays(3).AddSeconds(20));
 
         await using var db = infra.CriarDbContext();
         db.Orders.AddRange(teclado1, teclado2, monitor, mouse);

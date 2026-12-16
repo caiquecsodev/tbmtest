@@ -27,7 +27,7 @@ public sealed class FerramentasPedidos(OrdersDbContext db)
             "Processando e chegar a Finalizado; e a média do tempo total, da criação até Finalizado.",
             FiltrosPadrao(incluirStatus: false)),
         new("resumo_por_status",
-            "Quantidade e soma de valor dos pedidos agrupados por status (Pendente, Processando, Finalizado, Falhou).",
+            "Quantidade e soma de valor dos pedidos agrupados por status (Pendente, Processando, Finalizado).",
             FiltrosPadrao(incluirStatus: false)),
         new("produtos_mais_pedidos",
             "Produtos com mais pedidos, com quantidade e soma de valor de cada um.",
@@ -246,7 +246,7 @@ public sealed class FerramentasPedidos(OrdersDbContext db)
             {
                 status = Enum.TryParse<OrderStatus>(s, ignoreCase: true, out var v)
                     ? v
-                    : throw new FerramentaInvalidaException($"Status inválido: {s}. Use Pendente, Processando, Finalizado ou Falhou.");
+                    : throw new FerramentaInvalidaException($"Status inválido: {s}. Use Pendente, Processando ou Finalizado.");
             }
 
             return new Filtros(status, Texto(entrada, "produto"), Data(entrada, "criado_desde"), Data(entrada, "criado_ate"));

@@ -13,7 +13,7 @@ namespace Orders.Infrastructure.Observability;
 ///
 /// Um pedido vira um único trace, do POST /orders até o Finalizado: a API grava o
 /// traceparent do request no outbox, o worker o usa como pai do span de publicação e o leva
-/// nos cabeçalhos da mensagem até o consumidor (e às novas tentativas).
+/// nos cabeçalhos da mensagem até o consumidor.
 /// </summary>
 public static class Telemetria
 {

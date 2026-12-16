@@ -11,7 +11,8 @@ const SUGESTOES = [
   "Qual o valor total dos pedidos finalizados?",
   "Qual o tempo médio de processamento?",
   "Qual o produto mais pedido?",
-  "Quantos pedidos falharam hoje?",
+  "Quantos pedidos temos hoje?",
+  "Qual o valor total de pedidos finalizados este mês?",
   "Quantas pessoas chamadas Maria fizeram pedidos?",
 ];
 

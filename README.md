@@ -54,7 +54,7 @@ curl -X POST http://localhost:5000/orders \
   "produto": "Notebook",
   "valor": 3499.90,
   "status": "Pendente",
-  "dataCriacao": "2026-12-15T02:57:14.058595+00:00"
+  "data_criacao": "2026-12-15T02:57:14.058595+00:00"
 }
 ```
 
@@ -95,27 +95,12 @@ API ──(1 transação: pedido + histórico + outbox)──► PostgreSQL
   uma cópia repetida é só confirmada. Se ele cair no meio, a reentrega encontra o pedido em
   Processando e continua dali. Duas cópias ao mesmo tempo esbarram na concorrência otimista
   (coluna `xmin` do PostgreSQL) e só uma vale.
-- **Retry e DLQ:** se o processamento falhar, a mensagem vai para `pedidos.criados.retry`,
-  espera 5 s e volta, até 3 novas tentativas (cabeçalho `x-tentativa`). Esgotadas, o pedido
-  vai para **Falhou** e a mensagem segue para `pedidos.criados.dlq` com o último erro no
-  cabeçalho `x-erro`. Mensagem ilegível vai direto para a DLQ.
+- **Falha no processamento:** se o worker não conseguir processar, a mensagem volta para a fila
+  depois de 5 s (nack com requeue) e a idempotência garante que retomar é seguro. Mensagem
+  ilegível é descartada, porque tentar de novo não adiantaria. O escopo do desafio não pede
+  retry com limite, DLQ nem um status de falha; veja "Melhorias" no fim deste documento.
 
-**Falhou** é um quarto status, além dos três do desafio: sem ele, um pedido que nunca consegue
-ser processado ficaria preso em Processando para sempre.
-
-### Ver uma falha acontecer
-
-O `.env.example` define `PRODUTO_QUE_FALHA="Produto com defeito"`: pedidos desse produto sempre
-falham no worker. Crie um e acompanhe o status (Pendente → Processando → Falhou em uns 20 s) e a
-mensagem na fila `pedidos.criados.dlq` do painel do RabbitMQ. Deixe a variável vazia para desligar.
-
-```bash
-curl -X POST http://localhost:5000/orders -H "Content-Type: application/json" \
-  -d '{"cliente": "Teste", "produto": "Produto com defeito", "valor": 10}'
-```
-
-As demais configurações do worker (tempo de processamento, número de tentativas, pedidos em
-paralelo) ficam na seção `Processamento` de `backend/src/Orders.Worker/appsettings.json`.
+As configurações do worker (tempo de processamento, pedidos em paralelo, intervalo do outbox) ficam na seção `Processamento` de `backend/src/Orders.Worker/appsettings.json`.
 
 ## Frontend
 
@@ -227,12 +212,11 @@ cd backend
 dotnet test        # precisa do .NET 10 SDK e do Docker rodando
 ```
 
-- **Unidade** (`tests/Orders.UnitTests`): regras de status (todas as 16 transições), validação,
+- **Unidade** (`tests/Orders.UnitTests`): regras de status (todas as 9 combinações de transição), validação,
   histórico e a mensagem `OrderCreated`.
 - **Integração** (`tests/Orders.IntegrationTests`): API e worker de verdade, com PostgreSQL e
   RabbitMQ reais em containers descartáveis (Testcontainers). Cobrem: pedido, histórico e outbox
-  na mesma transação; validação e 404; pedido parado no outbox até o worker subir; retry, Falhou
-  e DLQ; mensagem repetida e cópias simultâneas processadas uma vez só; eventos do SSE; e as
+  na mesma transação; validação e 404; pedido parado no outbox até o worker subir; mensagem repetida e cópias simultâneas processadas uma vez só; eventos do SSE; e as
   funções do módulo de IA.
 
 Sem o .NET instalado, dá para rodar pelo container do SDK (o socket do Docker é montado para o
@@ -318,14 +302,14 @@ dependências: PostgreSQL e RabbitMQ → API → worker e frontend.
 ## Decisões técnicas
 
 - **.NET 10**: versão LTS atual.
-- **RabbitMQ**: fila com confirmação manual, fila de erros (DLQ) e painel de gestão
-  prontos, sem a complexidade operacional de um log distribuído como o Kafka.
+- **RabbitMQ**: fila com confirmação manual e painel de gestão prontos, sem a complexidade
+  operacional de um log distribuído como o Kafka.
 - **EF Core com Npgsql**: migrations versionadas e consultas tipadas. O domínio não conhece
   o EF; o mapeamento (nomes em português e snake_case) fica na infraestrutura.
 - **IDs UUID v7**: gerados pela aplicação e ordenáveis pelo tempo, sem ida ao banco.
 - **Status como texto no banco e no JSON** ("Pendente"), legível no pgAdmin e na API.
-- **Retry com fila de espera (TTL + dead letter)** em vez de `Task.Delay` no worker: a espera
-  não segura o consumidor, sobrevive a reinícios e fica visível no painel do RabbitMQ.
+- **Nomes do desafio no JSON:** `id`, `cliente`, `produto`, `valor`, `status` e `data_criacao`
+  (snake_case), e `EventType`/`CorrelationId` na mensagem.
 - **SSE em vez de WebSocket**: o fluxo é só servidor → tela; SSE roda sobre HTTP comum, o
   navegador reconecta sozinho e o .NET 10 tem suporte nativo (`TypedResults.ServerSentEvents`).
 - **LISTEN/NOTIFY do PostgreSQL** para a API saber o que o worker fez: sem fila extra e sem
@@ -346,3 +330,20 @@ dependências: PostgreSQL e RabbitMQ → API → worker e frontend.
   gerenciador de segredos (por exemplo, AWS Secrets Manager).
 - **Worker com SDK Web**: permite expor `/health/*` para o Compose verificar o worker.
 - **Imagem não root**: os containers rodam com o usuário sem privilégios da imagem oficial do .NET.
+
+## Melhorias
+
+Itens que ficaram de fora do escopo do desafio e como seriam resolvidos:
+
+- **Falha no processamento:** hoje a mensagem volta para a fila após 5 s, sem limite de tentativas.
+  A evolução é retry com limite e espera crescente (fila de espera com TTL + dead letter), uma
+  **DLQ** para as mensagens que esgotam as tentativas e um status de falha (por exemplo, `Falhou`)
+  para o pedido não ficar preso em Processando.
+- **Mensageria agnóstica:** o outbox e o consumidor usam os tipos do RabbitMQ diretamente. Duas
+  interfaces (publicar e consumir) com um adaptador por broker permitiriam trocar de RabbitMQ para
+  Kafka, Service Bus ou SQS por configuração.
+- **Banco agnóstico:** o outbox (`FOR UPDATE SKIP LOCKED`), o tempo real (`LISTEN/NOTIFY`) e a busca
+  sem diferenciar maiúsculas (`ILIKE`) são recursos do PostgreSQL. Interfaces para esses pontos e
+  migrations por provedor reduziriam o acoplamento.
+- **Readiness da API:** hoje inclui o RabbitMQ; em produção, checar só o PostgreSQL evitaria tirar a
+  API de rotação quando o broker cai, já que o outbox permite continuar aceitando pedidos.

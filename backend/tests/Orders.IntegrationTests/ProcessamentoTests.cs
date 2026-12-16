@@ -39,27 +39,6 @@ public class ProcessamentoTests(Infraestrutura infra)
     }
 
     [Fact]
-    public async Task FalhaPersistente_TentaDeNovo_MarcaFalhouEEnviaParaDlq()
-    {
-        using var worker = await infra.IniciarWorkerAsync();
-
-        var id = await CriarPedidoAsync(Infraestrutura.ProdutoQueFalha);
-
-        // MaxRetentativas = 1 nos testes: primeira tentativa + 1 nova tentativa 5 s depois.
-        await EsperarStatusAsync(id, OrderStatus.Falhou, TimeSpan.FromSeconds(30));
-        Assert.Equal(
-            [OrderStatus.Pendente, OrderStatus.Processando, OrderStatus.Falhou],
-            await HistoricoAsync(id));
-
-        var naDlq = await LerDaDlqAsync(id);
-        Assert.Equal("OrderCreated", naDlq.Type);
-        Assert.Equal(2, Convert.ToInt32(naDlq.Headers![RabbitMqTopology.HeaderTentativa]));
-        Assert.Contains("Falha simulada", Encoding.UTF8.GetString((byte[])naDlq.Headers[RabbitMqTopology.HeaderErro]!));
-
-        await worker.StopAsync(Ct);
-    }
-
-    [Fact]
     public async Task MensagemRepetidaDepoisDeFinalizado_NaoProcessaDeNovo()
     {
         using var worker = await infra.IniciarWorkerAsync();
@@ -116,7 +95,7 @@ public class ProcessamentoTests(Infraestrutura infra)
         {
             var dados = await LerEventoAsync(leitor, "status", prazo.Token);
             var evento = JsonSerializer.Deserialize<JsonElement>(dados);
-            if (evento.GetProperty("pedidoId").GetGuid() == id)
+            if (evento.GetProperty("id").GetGuid() == id)
             {
                 Assert.Equal("Webcam", evento.GetProperty("produto").GetString());
                 recebidos.Add(evento.GetProperty("status").GetString()!);
@@ -176,30 +155,6 @@ public class ProcessamentoTests(Infraestrutura infra)
                 Encoding.UTF8.GetBytes(mensagem.Payload),
                 Ct);
         }
-    }
-
-    private async Task<IReadOnlyBasicProperties> LerDaDlqAsync(Guid id)
-    {
-        await using var conexao = await infra.ConectarRabbitMqAsync();
-        await using var canal = await conexao.CreateChannelAsync(cancellationToken: Ct);
-
-        return await Esperar.AteQueAsync<IReadOnlyBasicProperties?>(
-            async () =>
-            {
-                // Lê sem confirmar; as mensagens voltam para a fila quando o canal fecha.
-                while (await canal.BasicGetAsync(RabbitMqTopology.DeadLetterQueue, autoAck: false, Ct) is { } msg)
-                {
-                    if (msg.BasicProperties.CorrelationId == id.ToString())
-                    {
-                        return msg.BasicProperties;
-                    }
-                }
-
-                return null;
-            },
-            props => props is not null,
-            TimeSpan.FromSeconds(10),
-            $"mensagem do pedido {id} na DLQ") ?? throw new InvalidOperationException();
     }
 
     /// <summary>Lê o stream SSE até o próximo evento do tipo pedido e devolve o campo data.</summary>

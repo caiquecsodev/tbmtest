@@ -78,11 +78,6 @@ export default function LojaPage() {
                 <span className="text-6xl transition-transform group-hover:scale-110" aria-hidden>
                   {produto.emoji}
                 </span>
-                {produto.demonstracao && (
-                  <span className="absolute left-2 top-2 rounded-full bg-tinta-900 px-2 py-0.5 text-[11px] font-medium text-acento-300">
-                    Demonstração
-                  </span>
-                )}
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <h3 className="font-semibold">{produto.nome}</h3>

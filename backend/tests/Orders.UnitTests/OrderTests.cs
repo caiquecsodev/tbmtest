@@ -104,13 +104,11 @@ public class OrderTests
 
     public static TheoryData<OrderStatus, OrderStatus, bool> Transicoes()
     {
-        // Permitidas: Pendente → Processando → Finalizado; Falhou a partir de Pendente ou Processando.
+        // Única sequência permitida: Pendente → Processando → Finalizado.
         var permitidas = new HashSet<(OrderStatus, OrderStatus)>
         {
             (OrderStatus.Pendente, OrderStatus.Processando),
             (OrderStatus.Processando, OrderStatus.Finalizado),
-            (OrderStatus.Pendente, OrderStatus.Falhou),
-            (OrderStatus.Processando, OrderStatus.Falhou),
         };
 
         var dados = new TheoryData<OrderStatus, OrderStatus, bool>();
@@ -158,11 +156,10 @@ public class OrderTests
         Assert.Single(order.Historico);
     }
 
-    [Theory]
-    [InlineData(OrderStatus.Finalizado)]
-    [InlineData(OrderStatus.Falhou)]
-    public void MudarStatus_PedidoEncerrado_NaoMudaMais(OrderStatus final)
+    [Fact]
+    public void MudarStatus_PedidoFinalizado_NaoMudaMais()
     {
+        const OrderStatus final = OrderStatus.Finalizado;
         var order = NovoPedido();
         order.MudarStatus(OrderStatus.Processando, Agora);
         order.MudarStatus(final, Agora);

@@ -28,8 +28,6 @@ namespace Orders.IntegrationTests;
 /// </summary>
 public sealed class Infraestrutura : IAsyncLifetime
 {
-    public const string ProdutoQueFalha = "Produto quebrado";
-
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .Build();
 
@@ -86,9 +84,7 @@ public sealed class Infraestrutura : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Processamento:TempoProcessamento"] = "00:00:00.300",
-            ["Processamento:MaxRetentativas"] = "1",
             ["Processamento:IntervaloOutbox"] = "00:00:00.100",
-            ["Processamento:ProdutoQueFalha"] = ProdutoQueFalha,
         });
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 

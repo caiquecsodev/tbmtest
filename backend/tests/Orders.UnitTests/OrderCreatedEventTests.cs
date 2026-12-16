@@ -17,7 +17,7 @@ public class OrderCreatedEventTests
 
         Assert.Equal("OrderCreated", evento.EventType);
         Assert.Equal(Pedido.Id, evento.CorrelationId);
-        Assert.Equal(Pedido.Id, evento.PedidoId);
+        Assert.Equal(Pedido.Id, evento.OrderId);
         Assert.NotEqual(Pedido.Id, evento.EventId);
     }
 
@@ -36,15 +36,16 @@ public class OrderCreatedEventTests
     {
         var json = OrderCreatedEvent.De(Pedido).ToJson();
 
-        Assert.Contains("\"eventType\":\"OrderCreated\"", json);
-        Assert.Contains($"\"correlationId\":\"{Pedido.Id}\"", json);
+        Assert.Contains("\"EventType\":\"OrderCreated\"", json);
+        Assert.Contains($"\"CorrelationId\":\"{Pedido.Id}\"", json);
+        Assert.Contains($"\"OrderId\":\"{Pedido.Id}\"", json);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("não é json")]
     [InlineData("{}")]
-    [InlineData("""{"eventType":"OutroEvento","eventId":"01a277aa-17c6-7cad-ba61-8416d0f23325","pedidoId":"01a277aa-17c6-7cad-ba61-8416d0f23325"}""")]
+    [InlineData("""{"EventType":"OutroEvento","EventId":"01a277aa-17c6-7cad-ba61-8416d0f23325","OrderId":"01a277aa-17c6-7cad-ba61-8416d0f23325"}""")]
     public void TryParse_MensagemInvalida_RetornaNull(string corpo)
     {
         Assert.Null(OrderCreatedEvent.TryParse(Encoding.UTF8.GetBytes(corpo)));

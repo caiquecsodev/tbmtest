@@ -36,7 +36,7 @@ public class PedidosApiTests(Infraestrutura infra)
         var mensagem = await db.Outbox.SingleAsync(m => m.CorrelationId == id, Ct);
         Assert.Equal("OrderCreated", mensagem.EventType);
         Assert.Null(mensagem.PublicadoEm);
-        Assert.Contains($"\"pedidoId\": \"{id}\"", mensagem.Payload);
+        Assert.Contains($"\"OrderId\": \"{id}\"", mensagem.Payload);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class PedidosApiTests(Infraestrutura infra)
         }
 
         var lista = await _client.GetFromJsonAsync<JsonElement[]>("/orders", Ct);
-        var datas = lista!.Select(p => p.GetProperty("dataCriacao").GetDateTimeOffset()).ToList();
+        var datas = lista!.Select(p => p.GetProperty("data_criacao").GetDateTimeOffset()).ToList();
 
         Assert.Equal(datas.OrderByDescending(d => d), datas);
     }

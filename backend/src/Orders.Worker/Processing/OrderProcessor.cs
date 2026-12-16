@@ -39,12 +39,12 @@ public sealed class OrderProcessor(
             return ResultadoProcessamento.Duplicada;
         }
 
-        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == evento.PedidoId, cancellationToken)
-            ?? throw new InvalidOperationException($"Pedido {evento.PedidoId} não encontrado.");
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == evento.OrderId, cancellationToken)
+            ?? throw new InvalidOperationException($"Pedido {evento.OrderId} não encontrado.");
 
         try
         {
-            if (order.Status is OrderStatus.Finalizado or OrderStatus.Falhou)
+            if (order.Status == OrderStatus.Finalizado)
             {
                 RegistrarMensagem(evento);
                 await db.SaveChangesAsync(cancellationToken);
@@ -58,8 +58,6 @@ public sealed class OrderProcessor(
                 logger.LogInformation("Pedido {PedidoId} em Processando.", order.Id);
             }
 
-            SimularFalhaSeConfigurado(order);
-
             await Task.Delay(options.Value.TempoProcessamento, clock, cancellationToken);
 
             order.MudarStatus(OrderStatus.Finalizado, clock.GetUtcNow());
@@ -72,47 +70,13 @@ public sealed class OrderProcessor(
         {
             logger.LogInformation(
                 "Pedido {PedidoId} alterado por outra cópia da mensagem {MessageId}; esta foi descartada.",
-                evento.PedidoId, evento.EventId);
+                evento.OrderId, evento.EventId);
             return ResultadoProcessamento.Duplicada;
         }
     }
 
-    /// <summary>
-    /// Chamado quando as tentativas se esgotam: o pedido vai para Falhou, em vez de ficar
-    /// preso em Processando para sempre.
-    /// </summary>
-    public async Task MarcarFalhaAsync(OrderCreatedEvent evento, CancellationToken cancellationToken)
-    {
-        db.ChangeTracker.Clear();
-
-        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == evento.PedidoId, cancellationToken);
-        if (order is null || !Order.TransicaoPermitida(order.Status, OrderStatus.Falhou))
-        {
-            return;
-        }
-
-        order.MudarStatus(OrderStatus.Falhou, clock.GetUtcNow());
-        if (!await db.ProcessedMessages.AnyAsync(m => m.Id == evento.EventId, cancellationToken))
-        {
-            RegistrarMensagem(evento);
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        logger.LogWarning("Pedido {PedidoId} marcado como Falhou.", order.Id);
-    }
-
     private void RegistrarMensagem(OrderCreatedEvent evento) =>
         db.ProcessedMessages.Add(new ProcessedMessage(evento.EventId, evento.EventType, evento.CorrelationId, clock.GetUtcNow()));
-
-    private void SimularFalhaSeConfigurado(Order order)
-    {
-        var produtoQueFalha = options.Value.ProdutoQueFalha;
-        if (!string.IsNullOrWhiteSpace(produtoQueFalha)
-            && string.Equals(order.Produto, produtoQueFalha.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException($"Falha simulada no processamento do produto \"{order.Produto}\".");
-        }
-    }
 
     private static bool EhConflitoDeConcorrencia(Exception ex) => ex switch
     {

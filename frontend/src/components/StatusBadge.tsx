@@ -13,10 +13,6 @@ const ESTILOS: Record<OrderStatus, { etiqueta: string; ponto: string }> = {
     etiqueta: "bg-emerald-50 text-emerald-800 ring-emerald-600/25",
     ponto: "bg-emerald-500",
   },
-  Falhou: {
-    etiqueta: "bg-rose-50 text-rose-800 ring-rose-600/25",
-    ponto: "bg-rose-500",
-  },
 };
 
 export function StatusBadge({ status, grande = false }: { status: OrderStatus; grande?: boolean }) {

@@ -16,8 +16,6 @@ const EXPLICACAO: Record<OrderStatus, string> = {
   Pendente: "Recebemos seu pedido. Em instantes ele começará a ser processado.",
   Processando: "Estamos processando seu pedido. Aguarde e acompanhe o andamento por aqui.",
   Finalizado: "Seu pedido foi concluído com sucesso. Obrigado por comprar na PokeShop!",
-  Falhou:
-    "Não foi possível concluir seu pedido. Nossa equipe já foi notificada e vai analisar o ocorrido.",
 };
 
 export default function DetalhePedidoPage() {
@@ -55,14 +53,14 @@ export default function DetalhePedidoPage() {
   const aoMudarStatus = useCallback(
     (evento: StatusEvent) => {
       const p = atual.current;
-      if (evento.pedidoId !== id || !p || ETAPA[evento.status] <= ETAPA[p.status]) {
+      if (evento.id !== id || !p || ETAPA[evento.status] <= ETAPA[p.status]) {
         return;
       }
       const novo = { ...p, status: evento.status };
       atual.current = novo;
       setPedido(novo);
       setHistorico((h) =>
-        h.some((x) => x.status === evento.status) ? h : [...h, { status: evento.status, dataHora: evento.dataHora }],
+        h.some((x) => x.status === evento.status) ? h : [...h, { status: evento.status, data_hora: evento.data_hora }],
       );
       setVersaoDestaque((v) => v + 1);
     },
@@ -152,7 +150,7 @@ export default function DetalhePedidoPage() {
               <dl className="mt-4 space-y-3 text-sm">
                 <Campo rotulo="Cliente" valor={pedido.cliente} />
                 <Campo rotulo="Valor" valor={formatarValor(pedido.valor)} />
-                <Campo rotulo="Criado em" valor={formatarDataHora(pedido.dataCriacao)} />
+                <Campo rotulo="Criado em" valor={formatarDataHora(pedido.data_criacao)} />
                 <div>
                   <dt className="text-zinc-500">Identificador</dt>
                   <dd className="mt-0.5 break-all font-mono text-xs">{pedido.id}</dd>
@@ -170,7 +168,7 @@ export default function DetalhePedidoPage() {
             </h2>
             <ol className="mt-4">
               {historico.map((h, i) => (
-                <li key={`${h.status}-${h.dataHora}`} className="relative flex gap-4 pb-6 last:pb-0">
+                <li key={`${h.status}-${h.data_hora}`} className="relative flex gap-4 pb-6 last:pb-0">
                   {i < historico.length - 1 && (
                     <span aria-hidden className="absolute left-[7px] top-5 h-full w-px bg-zinc-200" />
                   )}
@@ -181,10 +179,10 @@ export default function DetalhePedidoPage() {
                   <div className="flex flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <StatusBadge status={h.status} />
                     <span className="text-sm tabular-nums text-zinc-600">
-                      {formatarHora(h.dataHora)}
+                      {formatarHora(h.data_hora)}
                       {i > 0 && (
                         <span className="ml-2 text-zinc-400">
-                          {formatarIntervalo(historico[i - 1].dataHora, h.dataHora)}
+                          {formatarIntervalo(historico[i - 1].data_hora, h.data_hora)}
                         </span>
                       )}
                     </span>
@@ -208,10 +206,9 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-/** Pendente → Processando → Finalizado (ou Falhou), marcando até onde o pedido chegou. */
+/** Pendente → Processando → Finalizado, marcando até onde o pedido chegou. */
 function Etapas({ status }: { status: OrderStatus }) {
-  const final: OrderStatus = status === "Falhou" ? "Falhou" : "Finalizado";
-  const etapas: OrderStatus[] = ["Pendente", "Processando", final];
+  const etapas: OrderStatus[] = ["Pendente", "Processando", "Finalizado"];
   const atual = ETAPA[status];
 
   return (
@@ -219,16 +216,13 @@ function Etapas({ status }: { status: OrderStatus }) {
       {etapas.map((etapa, i) => {
         const concluida = i < atual || (i === atual && i === etapas.length - 1);
         const emAndamento = i === atual && !concluida;
-        const cor =
-          etapa === "Falhou" && i <= atual
-            ? "bg-rose-500"
-            : concluida
-              ? "bg-emerald-500"
-              : emAndamento
-                ? etapa === "Pendente"
-                  ? "bg-amber-500"
-                  : "bg-sky-500"
-                : "bg-zinc-200";
+        const cor = concluida
+          ? "bg-emerald-500"
+          : emAndamento
+            ? etapa === "Pendente"
+              ? "bg-amber-500"
+              : "bg-sky-500"
+            : "bg-zinc-200";
         return (
           <li key={etapa} aria-current={i === atual ? "step" : undefined}>
             <div className={`h-1.5 rounded-full ${cor} ${emAndamento ? "animate-pulse" : ""}`} />

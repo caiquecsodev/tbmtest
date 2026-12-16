@@ -115,8 +115,6 @@ services:
         PROJECT: Orders.Worker
     environment:
       <<: *dotnet-env
-      # Pedidos deste produto sempre falham (demonstra retry, DLQ e o status Falhou). Vazio desliga.
-      Processamento__ProdutoQueFalha: ${PRODUTO_QUE_FALHA:-}
     depends_on:
       # A API aplica as migrations ao iniciar; o worker espera por ela.
       api:

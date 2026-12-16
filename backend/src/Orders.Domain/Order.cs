@@ -82,8 +82,7 @@ public sealed class Order
 
     /// <summary>
     /// Muda o status e registra a mudança no histórico.
-    /// Transições permitidas: Pendente → Processando → Finalizado; Falhou a partir de
-    /// Pendente ou Processando, quando as tentativas de processamento se esgotam.
+    /// Única sequência permitida: Pendente → Processando → Finalizado.
     /// </summary>
     public void MudarStatus(OrderStatus novoStatus, DateTimeOffset agora)
     {
@@ -100,8 +99,6 @@ public sealed class Order
     {
         (OrderStatus.Pendente, OrderStatus.Processando) => true,
         (OrderStatus.Processando, OrderStatus.Finalizado) => true,
-        (OrderStatus.Pendente, OrderStatus.Falhou) => true,
-        (OrderStatus.Processando, OrderStatus.Falhou) => true,
         _ => false,
     };
 

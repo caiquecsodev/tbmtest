@@ -5,7 +5,6 @@ export interface Product {
   preco: number;
   emoji: string;
   descricao: string;
-  demonstracao?: boolean;
 }
 
 export const PRODUTOS: Product[] = [
@@ -57,14 +56,5 @@ export const PRODUTOS: Product[] = [
     preco: 1299,
     emoji: "🪑",
     descricao: "Apoio lombar ajustável e encosto em tela.",
-  },
-  {
-    // Precisa ter o mesmo nome de PRODUTO_QUE_FALHA no .env para o worker falhar de propósito.
-    id: "defeito",
-    nome: "Produto com defeito",
-    preco: 9.9,
-    emoji: "⚠️",
-    descricao: "Sempre falha no processamento: mostra o retry, a DLQ e o status Falhou.",
-    demonstracao: true,
   },
 ];

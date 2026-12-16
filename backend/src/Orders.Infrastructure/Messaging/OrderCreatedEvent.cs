@@ -6,22 +6,23 @@ using Orders.Domain;
 namespace Orders.Infrastructure.Messaging;
 
 /// <summary>
-/// Mensagem publicada quando um pedido é criado. Os campos EventType e CorrelationId também
-/// vão nas propriedades AMQP (type e correlation_id); no corpo, ficam visíveis no painel do RabbitMQ.
+/// Mensagem publicada quando um pedido é criado: EventType = "OrderCreated" e CorrelationId = OrderId
+/// (os nomes pedidos no desafio). Também vão nas propriedades AMQP (type e correlation_id); no corpo,
+/// ficam visíveis no painel do RabbitMQ. O JSON usa os nomes das propriedades como estão (PascalCase).
 /// </summary>
 public sealed record OrderCreatedEvent(
     Guid EventId,
     string EventType,
     Guid CorrelationId,
     DateTimeOffset OccurredAt,
-    Guid PedidoId,
+    Guid OrderId,
     string Cliente,
     string Produto,
     decimal Valor)
 {
     public const string Type = "OrderCreated";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
     };
@@ -32,7 +33,7 @@ public sealed record OrderCreatedEvent(
         EventType: Type,
         CorrelationId: order.Id,
         OccurredAt: order.DataCriacao,
-        PedidoId: order.Id,
+        OrderId: order.Id,
         Cliente: order.Cliente,
         Produto: order.Produto,
         Valor: order.Valor);
@@ -45,7 +46,7 @@ public sealed record OrderCreatedEvent(
         try
         {
             var evento = JsonSerializer.Deserialize<OrderCreatedEvent>(body, JsonOptions);
-            return evento is { EventType: Type } && evento.EventId != Guid.Empty && evento.PedidoId != Guid.Empty
+            return evento is { EventType: Type } && evento.EventId != Guid.Empty && evento.OrderId != Guid.Empty
                 ? evento
                 : null;
         }

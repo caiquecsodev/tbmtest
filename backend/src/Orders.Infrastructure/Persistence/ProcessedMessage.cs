@@ -1,7 +1,7 @@
 namespace Orders.Infrastructure.Persistence;
 
 /// <summary>
-/// Mensagem que o worker já tratou até o fim (pedido Finalizado ou Falhou).
+/// Mensagem que o worker já tratou até o fim (pedido Finalizado).
 /// A chave é o id da mensagem: se ela chegar de novo, o worker a reconhece e só confirma.
 /// </summary>
 public sealed class ProcessedMessage

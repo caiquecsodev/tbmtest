@@ -1,38 +1,38 @@
-export type OrderStatus = "Pendente" | "Processando" | "Finalizado" | "Falhou";
+export type OrderStatus = "Pendente" | "Processando" | "Finalizado";
 
-export const STATUS: OrderStatus[] = ["Pendente", "Processando", "Finalizado", "Falhou"];
+export const STATUS: OrderStatus[] = ["Pendente", "Processando", "Finalizado"];
 
 /** Posição no fluxo. Status só avançam; usado para ignorar eventos atrasados. */
 export const ETAPA: Record<OrderStatus, number> = {
   Pendente: 0,
   Processando: 1,
   Finalizado: 2,
-  Falhou: 2,
 };
 
+/** Pedido como a API devolve (campos do desafio: id, cliente, produto, valor, status e data_criacao). */
 export interface Order {
   id: string;
   cliente: string;
   produto: string;
   valor: number;
   status: OrderStatus;
-  dataCriacao: string;
+  data_criacao: string;
 }
 
 export interface StatusHistoryEntry {
   status: OrderStatus;
-  dataHora: string;
+  data_hora: string;
 }
 
 /** Evento "status" do /orders/stream: o pedido completo e a mudança que aconteceu. */
 export interface StatusEvent {
-  pedidoId: string;
+  id: string;
   cliente: string;
   produto: string;
   valor: number;
-  dataCriacao: string;
+  data_criacao: string;
   status: OrderStatus;
-  dataHora: string;
+  data_hora: string;
 }
 
 export interface CreateOrderRequest {

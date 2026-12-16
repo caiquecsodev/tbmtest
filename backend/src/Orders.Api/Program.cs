@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Orders.Api.Ia;
 using Orders.Api.Orders;
@@ -27,9 +28,12 @@ builder.Services.AddCors(options =>
 // Erros (JSON inválido, exceções, 404 de rota) respondem no formato Problem Details.
 builder.Services.AddProblemDetails();
 
-// Status como texto no JSON ("Pendente"), não como número.
+// JSON no padrão do desafio: campos em snake_case (data_criacao) e status como texto ("Pendente").
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+{
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 var app = builder.Build();
 

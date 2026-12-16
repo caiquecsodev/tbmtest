@@ -121,7 +121,6 @@ public sealed class OutboxPublisherService(
         Timestamp = new AmqpTimestamp(mensagem.CriadoEm.ToUnixTimeSeconds()),
         Headers = new Dictionary<string, object?>
         {
-            [RabbitMqTopology.HeaderTentativa] = 1,
             [Telemetria.HeaderTraceParent] = traceParent,
         },
     };
