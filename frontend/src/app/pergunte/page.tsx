@@ -8,12 +8,12 @@ const TAMANHO_MAXIMO = 500;
 
 const SUGESTOES = [
   "Quantos pedidos estão pendentes?",
-  "Qual o valor total dos pedidos finalizados?",
+  "Qual o valor total finalizado?",
   "Qual o tempo médio de processamento?",
   "Qual o produto mais pedido?",
   "Quantos pedidos temos hoje?",
-  "Qual o valor total de pedidos finalizados este mês?",
-  "Quantas pessoas chamadas Maria fizeram pedidos?",
+  "Qual o valor finalizado este mês?",
+  "Quantos clientes se chamam Maria?",
 ];
 
 /** Nome amigável de cada função que a IA pode chamar. */
@@ -80,21 +80,7 @@ export default function PerguntePage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <section className="rounded-3xl bg-tinta-900 p-6 text-white shadow-xl shadow-tinta-950/15 sm:p-8">
-        <p className="inline-flex rounded-full bg-acento-400/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-acento-300">
-          Assistente com IA
-        </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight">Pergunte</h1>
-        <p className="mt-2 text-white/65">
-          Pergunte sobre os pedidos em linguagem natural. A IA escolhe uma consulta pronta, a API a executa no banco
-          e a resposta usa só os números que voltaram de lá.
-        </p>
-        {status?.habilitado && (
-          <p className="mt-3 text-xs text-white/45">
-            Modelo: <span className="font-mono text-white/70">{status.modelo}</span> via {status.provedor}
-          </p>
-        )}
-      </section>
+      <h1 className="text-2xl font-bold tracking-tight">Faça sua pergunta</h1>
 
       {desligado && (
         <div
@@ -115,7 +101,7 @@ export default function PerguntePage() {
         </div>
       )}
 
-      <form onSubmit={aoEnviar} className="mt-6">
+      <form onSubmit={aoEnviar} className="mt-4">
         <label htmlFor="pergunta" className="sr-only">
           Sua pergunta
         </label>
@@ -156,14 +142,14 @@ export default function PerguntePage() {
         </div>
       </form>
 
-      <div className="mt-4 flex flex-wrap gap-2" aria-label="Sugestões de perguntas">
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap" aria-label="Sugestões de perguntas">
         {SUGESTOES.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => void enviar(s)}
             disabled={desligado || enviando}
-            className="rounded-full border border-areia-300 bg-white px-3 py-1 text-sm text-tinta-800 transition hover:border-tinta-900 hover:bg-tinta-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl border border-areia-300 bg-white px-3 py-2 text-left text-sm sm:rounded-full sm:py-1 text-tinta-800 transition hover:border-tinta-900 hover:bg-tinta-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {s}
           </button>

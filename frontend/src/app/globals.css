@@ -27,6 +27,16 @@
   color-scheme: light;
 }
 
+/* O Tailwind 4 deixa botões com o cursor padrão; aqui tudo que é clicável mostra a mãozinha. */
+@layer base {
+  button:not(:disabled),
+  summary,
+  select,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
 /* Linha ou cartão cujo status acabou de mudar: brilha e apaga em 2 s. */
 @keyframes destaque {
   from {

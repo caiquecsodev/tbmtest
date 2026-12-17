@@ -34,6 +34,7 @@ function salvarUltimoNome(nome: string) {
  */
 export function CheckoutModal({ produto, aoFechar }: { produto: Product; aoFechar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const cliqueComecouNoFundo = useRef(false);
   const router = useRouter();
   const avisar = useAviso();
 
@@ -98,9 +99,13 @@ export function CheckoutModal({ produto, aoFechar }: { produto: Product; aoFecha
         // Esc durante o envio não fecha: o pedido pode já ter sido criado.
         if (enviando) e.preventDefault();
       }}
+      onMouseDown={(e) => {
+        cliqueComecouNoFundo.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        // Clique no fundo escuro (fora do conteúdo) fecha.
-        if (e.target === e.currentTarget) fechar();
+        // Só fecha se o clique começou e terminou no fundo escuro. Assim, selecionar o nome
+        // e soltar o mouse fora do modal não o fecha.
+        if (cliqueComecouNoFundo.current && e.target === e.currentTarget) fechar();
       }}
       aria-labelledby="checkout-titulo"
       className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-2xl bg-white p-0 text-zinc-900 shadow-2xl ring-1 ring-zinc-900/5 backdrop:bg-tinta-950/60 backdrop:backdrop-blur-sm"
