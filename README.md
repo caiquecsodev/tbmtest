@@ -16,6 +16,8 @@ sozinha a cada mudança.
 | Banco de dados | Guarda os pedidos | PostgreSQL |
 | Fila de mensagens | Leva o aviso de pedido novo até o worker | RabbitMQ |
 
+Para ver o desenho do sistema, abra [como o sistema funciona](docs/arquitetura.md).
+
 ## Como baixar o projeto
 
 Com o [Git](https://git-scm.com/downloads) instalado, abra o terminal e rode:
@@ -265,5 +267,11 @@ As tabelas do banco são criadas automaticamente quando a API liga.
 - **Atualização em tempo real por SSE:** só o servidor precisa enviar avisos, e o navegador
   reconecta sozinho.
 - **IA com consultas prontas:** evita que ela invente números ou rode comandos no banco.
+- **Entity Framework Core** (acesso ao banco): cria e atualiza as tabelas sozinho e permite escrever
+  as consultas em C#.
+- **Tailwind CSS** (estilo das telas): o estilo fica junto de cada componente e facilita adaptar ao
+  celular.
+- **Docker Compose** (infraestrutura): liga tudo com um comando, do mesmo jeito em qualquer máquina.
+- **Provedor de IA:** o padrão tem plano gratuito, e dá para trocar por outro só mudando o `.env`.
 - **Testes com banco e fila de verdade:** pegam erros que uma simulação esconderia.
 - **Senhas fora do código:** ficam no `.env`, que não vai para o GitHub.
