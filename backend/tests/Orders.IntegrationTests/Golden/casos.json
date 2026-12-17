@@ -1,0 +1,82 @@
+[
+  {
+    "nome": "pendentes",
+    "pergunta": "Quantos pedidos estão pendentes?",
+    "funcao": "contar_pedidos",
+    "argumentos": { "status": "Pendente" },
+    "resultado": {
+      "total": 2,
+      "filtros": { "status": "Pendente", "produto": null, "criado_desde": null, "criado_ate": null }
+    }
+  },
+  {
+    "nome": "valor_total",
+    "pergunta": "Qual é a soma do valor de todos os pedidos?",
+    "funcao": "somar_valores",
+    "argumentos": {},
+    "resultado": {
+      "quantidade": 6,
+      "soma_reais": 7650,
+      "media_reais": 1275,
+      "filtros": { "status": null, "produto": null, "criado_desde": null, "criado_ate": null }
+    }
+  },
+  {
+    "nome": "tempo_medio_hoje",
+    "pergunta": "Qual o tempo médio de processamento dos pedidos criados hoje?",
+    "funcao": "tempo_medio_processamento",
+    "argumentos": { "criado_desde": "2026-12-10T00:00:00-03:00", "criado_ate": "2026-12-11T00:00:00-03:00" },
+    "resultado": {
+      "pedidos_finalizados": 2,
+      "processamento_medio_segundos": 6.5,
+      "processamento_minimo_segundos": 6,
+      "processamento_maximo_segundos": 7,
+      "criacao_ate_finalizado_medio_segundos": 8,
+      "filtros": { "status": null, "produto": null, "criado_desde": "2026-12-10T00:00:00-03:00", "criado_ate": "2026-12-11T00:00:00-03:00" }
+    }
+  },
+  {
+    "nome": "resumo_por_status",
+    "pergunta": "Me dê um resumo dos pedidos por status.",
+    "funcao": "resumo_por_status",
+    "argumentos": {},
+    "resultado": {
+      "por_status": [
+        { "status": "Pendente", "quantidade": 2, "soma_reais": 3650 },
+        { "status": "Processando", "quantidade": 1, "soma_reais": 200 },
+        { "status": "Finalizado", "quantidade": 3, "soma_reais": 3800 }
+      ],
+      "filtros": { "status": null, "produto": null, "criado_desde": null, "criado_ate": null }
+    }
+  },
+  {
+    "nome": "produtos_mais_pedidos",
+    "pergunta": "Quais são os 2 produtos mais pedidos?",
+    "funcao": "produtos_mais_pedidos",
+    "argumentos": { "limite": 2 },
+    "resultado": {
+      "produtos": [
+        { "produto": "Mouse", "quantidade": 3, "soma_reais": 450 },
+        { "produto": "Notebook", "quantidade": 2, "soma_reais": 7000 }
+      ],
+      "filtros": { "status": null, "produto": null, "criado_desde": null, "criado_ate": null }
+    }
+  },
+  {
+    "nome": "clientes_maria",
+    "pergunta": "Quantas Marias compraram?",
+    "funcao": "clientes_por_nome",
+    "argumentos": { "nome": "Maria" },
+    "resultado": {
+      "nome_procurado": "Maria",
+      "pessoas": 2,
+      "pedidos": 3,
+      "soma_reais": 3850,
+      "clientes": [
+        { "cliente": "Maria Silva", "pedidos": 2, "soma_reais": 3700 },
+        { "cliente": "Maria Souza", "pedidos": 1, "soma_reais": 150 }
+      ],
+      "filtros": { "status": null, "produto": null, "criado_desde": null, "criado_ate": null }
+    }
+  }
+]

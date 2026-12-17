@@ -141,7 +141,7 @@ API: LISTEN pedidos_status ──► GET /orders/stream (SSE) ──► telas ab
 ## Módulo de IA
 
 O usuário pergunta, por exemplo, "quantos pedidos estão pendentes?" ou "qual o tempo médio de
-processamento hoje?". A API manda a pergunta a uma LLM junto com cinco funções em C#:
+processamento hoje?". A API manda a pergunta a uma LLM junto com seis funções em C#:
 
 | Função | O que calcula |
 | --- | --- |
@@ -150,8 +150,10 @@ processamento hoje?". A API manda a pergunta a uma LLM junto com cinco funções
 | `tempo_medio_processamento` | Tempo de Processando a Finalizado (média, mínimo, máximo) e da criação ao fim |
 | `resumo_por_status` | Quantidade e valor por status |
 | `produtos_mais_pedidos` | Ranking de produtos |
+| `clientes_por_nome` | Quantas pessoas com um nome fizeram pedidos, com quantidade e valor |
 
-Todas aceitam filtros de status, produto e período. A LLM escolhe a função e os filtros, a
+Todas aceitam filtros de produto e período, e quase todas também de status (as exceções são
+`tempo_medio_processamento` e `resumo_por_status`). A LLM escolhe a função e os filtros, a
 API executa com EF Core (só leitura) e devolve o resultado, e a LLM redige a resposta. **A
 LLM nunca escreve SQL nem inventa números.** A resposta de `/ask` traz também as consultas
 feitas, que a tela mostra em "Como cheguei nessa resposta".
@@ -218,6 +220,13 @@ dotnet test        # precisa do .NET 10 SDK e do Docker rodando
   RabbitMQ reais em containers descartáveis (Testcontainers). Cobrem: pedido, histórico e outbox
   na mesma transação; validação e 404; pedido parado no outbox até o worker subir; mensagem repetida e cópias simultâneas processadas uma vez só; eventos do SSE; e as
   funções do módulo de IA.
+- **Golden tests** do módulo de IA (`tests/Orders.IntegrationTests/Golden`): pedidos fixos, seis
+  perguntas e o resultado esperado de cada função, além de uma cópia da requisição enviada à LLM
+  (instruções e funções). Por padrão a LLM é simulada. Com `GOLDEN_IA_API_KEY` (chave do Groq), as
+  perguntas vão para o modelo real, que precisa escolher a função certa e chegar aos mesmos números;
+  sem ela, esses seis testes são pulados. Se a requisição mudar de propósito, rode com
+  `ATUALIZAR_GOLDEN=1` e revise o diff de `requisicao.json`. No comando com container abaixo,
+  passe essas variáveis com `-e`.
 
 Sem o .NET instalado, dá para rodar pelo container do SDK (o socket do Docker é montado para o
 Testcontainers criar os containers):

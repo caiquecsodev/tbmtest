@@ -1,0 +1,295 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Você responde perguntas sobre os pedidos da PokeShop, uma loja virtual.\n\nIdioma: responda SEMPRE e SOMENTE em português do Brasil, mesmo que a pergunta, os nomes\ndos campos ou os resultados das funções estejam em inglês. Nenhuma palavra em inglês na resposta.\n\nTodo número da resposta tem que vir das funções disponíveis: chame a função adequada antes\nde responder e não estime nem invente valores.\nSe nenhuma função responde à pergunta, diga isso e sugira o que dá para perguntar\n(quantidade de pedidos, soma de valores, tempo de processamento, resumo por status,\nprodutos mais pedidos, quantas pessoas com um nome fizeram pedidos). Se a pergunta não for sobre os pedidos, explique que só responde sobre eles.\n\nSobre os dados:\n- Status possíveis: Pendente (aguardando), Processando e Finalizado.\n- Clientes são identificados só pelo nome completo: nomes iguais contam como a mesma pessoa.\n- Valores em reais. Escreva-os como R$ 1.234,56.\n- Tempos em segundos; acima de 90 s, converta para minutos.\n- Agora são 2026-12-10T15:00:00-03:00 (horário de Brasília). Para \"hoje\", \"ontem\" ou\n  \"esta semana\", passe criado_desde e criado_ate em ISO 8601 com o fuso -03:00.\n\nResponda em uma a três frases, direto ao ponto, sem markdown."
+    },
+    {
+      "role": "user",
+      "content": "Quantos pedidos?"
+    }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "contar_pedidos",
+        "description": "Conta quantos pedidos existem, com filtros opcionais de status, produto e período de criação.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "produto": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Parte do nome do produto (sem diferenciar maiúsculas)."
+            },
+            "criado_desde": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados a partir deste instante (ISO 8601 com fuso, ex.: 2026-12-15T00:00:00-03:00)."
+            },
+            "criado_ate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados antes deste instante (ISO 8601 com fuso)."
+            },
+            "status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "Pendente",
+                "Processando",
+                "Finalizado",
+                null
+              ],
+              "description": "Só pedidos neste status."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "somar_valores",
+        "description": "Soma o valor (em reais) dos pedidos, com filtros opcionais. Devolve também a quantidade e o valor médio.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "produto": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Parte do nome do produto (sem diferenciar maiúsculas)."
+            },
+            "criado_desde": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados a partir deste instante (ISO 8601 com fuso, ex.: 2026-12-15T00:00:00-03:00)."
+            },
+            "criado_ate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados antes deste instante (ISO 8601 com fuso)."
+            },
+            "status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "Pendente",
+                "Processando",
+                "Finalizado",
+                null
+              ],
+              "description": "Só pedidos neste status."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "tempo_medio_processamento",
+        "description": "Tempo de processamento dos pedidos Finalizados: média, mínimo e máximo, em segundos, entre entrar em Processando e chegar a Finalizado; e a média do tempo total, da criação até Finalizado.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "produto": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Parte do nome do produto (sem diferenciar maiúsculas)."
+            },
+            "criado_desde": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados a partir deste instante (ISO 8601 com fuso, ex.: 2026-12-15T00:00:00-03:00)."
+            },
+            "criado_ate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados antes deste instante (ISO 8601 com fuso)."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "resumo_por_status",
+        "description": "Quantidade e soma de valor dos pedidos agrupados por status (Pendente, Processando, Finalizado).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "produto": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Parte do nome do produto (sem diferenciar maiúsculas)."
+            },
+            "criado_desde": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados a partir deste instante (ISO 8601 com fuso, ex.: 2026-12-15T00:00:00-03:00)."
+            },
+            "criado_ate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados antes deste instante (ISO 8601 com fuso)."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "produtos_mais_pedidos",
+        "description": "Produtos com mais pedidos, com quantidade e soma de valor de cada um.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "produto": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Parte do nome do produto (sem diferenciar maiúsculas)."
+            },
+            "criado_desde": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados a partir deste instante (ISO 8601 com fuso, ex.: 2026-12-15T00:00:00-03:00)."
+            },
+            "criado_ate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados antes deste instante (ISO 8601 com fuso)."
+            },
+            "status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "Pendente",
+                "Processando",
+                "Finalizado",
+                null
+              ],
+              "description": "Só pedidos neste status."
+            },
+            "limite": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 20,
+              "description": "Quantos produtos listar (padrão 5)."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "clientes_por_nome",
+        "description": "Quantas pessoas diferentes com um nome fizeram pedidos (ex.: \"quantas Marias compraram?\"). Procura o nome como palavra inteira no nome do cliente, sem diferenciar maiúsculas nem acentos; com mais de uma palavra, todas precisam aparecer. Clientes são identificados pelo nome completo. Devolve a quantidade de pessoas, de pedidos, a soma de valor e a lista de clientes encontrados.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "produto": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Parte do nome do produto (sem diferenciar maiúsculas)."
+            },
+            "criado_desde": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados a partir deste instante (ISO 8601 com fuso, ex.: 2026-12-15T00:00:00-03:00)."
+            },
+            "criado_ate": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "Só pedidos criados antes deste instante (ISO 8601 com fuso)."
+            },
+            "status": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "Pendente",
+                "Processando",
+                "Finalizado",
+                null
+              ],
+              "description": "Só pedidos neste status."
+            },
+            "nome": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Obrigatório. Nome (ou nome e sobrenome) a procurar, ex.: Maria."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "tool_choice": "auto",
+  "temperature": 0
+}

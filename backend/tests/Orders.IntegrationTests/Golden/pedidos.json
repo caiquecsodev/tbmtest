@@ -1,0 +1,8 @@
+[
+  { "cliente": "Maria Silva",  "produto": "Notebook", "valor": 3500.00, "criado": "2026-12-09T10:00:00-03:00", "processando_apos_s": 1, "finalizado_apos_s": 6 },
+  { "cliente": "Maria Souza",  "produto": "Mouse",    "valor": 150.00,  "criado": "2026-12-10T09:00:00-03:00", "processando_apos_s": 2, "finalizado_apos_s": 8 },
+  { "cliente": "João Pereira", "produto": "Mouse",    "valor": 150.00,  "criado": "2026-12-10T10:00:00-03:00", "processando_apos_s": 1, "finalizado_apos_s": 8 },
+  { "cliente": "Maria Silva",  "produto": "Teclado",  "valor": 200.00,  "criado": "2026-12-10T11:00:00-03:00", "processando_apos_s": 1 },
+  { "cliente": "Ana Costa",    "produto": "Notebook", "valor": 3500.00, "criado": "2026-12-10T12:00:00-03:00" },
+  { "cliente": "Ana Costa",    "produto": "Mouse",    "valor": 150.00,  "criado": "2026-12-08T12:00:00-03:00" }
+]
