@@ -275,3 +275,57 @@ As tabelas do banco são criadas automaticamente quando a API liga.
 - **Provedor de IA:** o padrão tem plano gratuito, e dá para trocar por outro só mudando o `.env`.
 - **Testes com banco e fila de verdade:** pegam erros que uma simulação esconderia.
 - **Senhas fora do código:** ficam no `.env`, que não vai para o GitHub.
+
+## O que eu melhoraria
+
+**Código**
+
+- Manteria o padrão de todos os nomes em inglês, ajustando o que ainda está em português.
+
+**Separação de componentes e responsabilidades**
+
+Proposta de divisão; os componentes abaixo ainda não existem.
+
+No backend:
+
+| Componente | Responsabilidade |
+| --- | --- |
+| `OrderEndpoints` | Tratar apenas o HTTP: receber, validar o formato e responder |
+| `CreateOrderHandler` | Criar o pedido e gravar a mensagem no outbox, na mesma transação |
+| `OrderQueries` | Consultar pedidos e histórico, com um único mapeamento para a resposta |
+| `OutboxRepository` | Buscar as mensagens pendentes, isolando o SQL com bloqueio de linha |
+| Uma classe por ferramenta de IA | Definir e executar uma consulta, todas com a mesma interface (hoje em `FerramentasPedidos`) |
+| `OrderStatusNotifier` | Montar o aviso de tempo real na API; o trigger do banco enviaria só o id e o status |
+
+No frontend:
+
+| Componente | Responsabilidade |
+| --- | --- |
+| Página de pedidos | Apenas compor os componentes abaixo |
+| `useOrders` | Carregar a lista e aplicar as atualizações em tempo real |
+| `OrderSummary` | Mostrar os totais por status |
+| `StatusFilter` | Filtrar a lista por status |
+| `OrdersTable` | Mostrar os pedidos em telas largas |
+| `OrderCard` | Mostrar um pedido no celular |
+| Tipos gerados do OpenAPI | Manter o contrato igual ao da API, sem cópia manual |
+
+**Mensageria**
+
+- Adicionaria uma DLQ (fila de mensagens com falha) e um limite de tentativas, que hoje não existem.
+
+**API e segurança**
+
+- Buscaria o preço do produto na API, em vez de aceitar o valor enviado pelo navegador.
+- Adicionaria um limite de requisições (*rate limit*) no `/ask`.
+- Protegeria o pgAdmin, para ele não ficar exposto.
+- Paginaria o `GET /orders`, caso o volume da lista exija.
+
+**Frontend**
+
+- Adicionaria ESLint e testes de ponta a ponta (E2E).
+- Se houver imagens, usaria carregamento sob demanda (*lazy loading*), para carregar só o necessário.
+
+**Qualidade e entrega**
+
+- Adicionaria CI rodando o build e os testes.
+- Mediria a cobertura dos testes (*coverage*).
